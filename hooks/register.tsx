@@ -1,3 +1,4 @@
+import { atom, read } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import { drawBand } from './band'
@@ -63,6 +64,11 @@ import {
 // hooks/band.tsx: each feature hands it a section (usage, git, next, top to
 // bottom) and the context ring closes the first row. The session archive
 // draws nothing; it records each row once it is stored.
+// The usage row's "hide" button (and `/burn band`) sets this for the session;
+// it hides the whole band: usage, git, next and the ring. usage-meter.tsx
+// declares the same atom.
+const bandHiddenA = atom({ plugin: 'desktop-mods', key: 'isBandHidden' } as const, false)
+
 export const register: Register = (on, options) => {
   const isOn = (name: string) => options?.[name] !== false
   const ring = isOn('contextRing')
@@ -135,6 +141,7 @@ export const register: Register = (on, options) => {
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const below = await next(e)
+    if (await read($, bandHiddenA)) return below
     // The desktop's end-of-turn box (recap, question, buttons) holds the band
     // as a survey after most turns. The band still draws under it, without
     // the next-step rows: the box suggests the next step itself, and their

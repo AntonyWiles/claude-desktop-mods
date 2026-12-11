@@ -50,7 +50,8 @@ const tabA = atom({ plugin: 'desktop-mods', key: 'tab' } as const, 'overview')
 const scopeA = atom({ plugin: 'desktop-mods', key: 'scope' } as const, 'window')
 const expandedA = atom({ plugin: 'desktop-mods', key: 'expanded' } as const, [])
 const allA = atom({ plugin: 'desktop-mods', key: 'isAllShown' } as const, false)
-const hiddenA = atom({ plugin: 'desktop-mods', key: 'isBandHidden' } as const, false)
+// Hides the whole band for the session (register.tsx reads it).
+const bandHiddenA = atom({ plugin: 'desktop-mods', key: 'isBandHidden' } as const, false)
 
 // ---------------------------------------------------------------- files
 
@@ -592,8 +593,8 @@ export async function runBurn($: EngineInterface, e: MatchedIn<'command.run', { 
   if (!sessionId) sessionId = await $.session.id()
   const arg = e.args.trim()
   if (arg === 'band') {
-    const isHidden = await read($, hiddenA)
-    await update($, hiddenA, () => !isHidden)
+    const isHidden = await read($, bandHiddenA)
+    await update($, bandHiddenA, () => !isHidden)
     return { text: isHidden ? 'Band shown.' : 'Band hidden.' }
   }
   await Promise.all([loadView($), loadPulse($)])
@@ -610,7 +611,7 @@ export async function runBurn($: EngineInterface, e: MatchedIn<'command.run', { 
 // The usage section of the band: a Codex run this chat started, then this
 // turn's (or the last turn's) cost, or before any turn the plan limits.
 export async function bandSection($: EngineInterface, e: BandIn): Promise<Section | null> {
-  if (await read($, hiddenA)) return null
+  if (await read($, bandHiddenA)) return null
   const lv = await read($, liveA)
   const p = await read($, pulseA)
   const run = p?.codex.runs.find(r => r.status === 'running' && r.parent?.sid === sessionId)
@@ -645,7 +646,7 @@ export async function bandSection($: EngineInterface, e: BandIn): Promise<Sectio
         </Box>
         <Button key="details" label="details" plain dimColor onPress={() => void $.ui.open({ id: PANE, title: 'Usage' })} />
         <Text> </Text>
-        <Button key="hide" label="hide" plain dimColor onPress={() => void update($, hiddenA, () => true)} />
+        <Button key="hide" label="hide" plain dimColor onPress={() => void update($, bandHiddenA, () => true)} />
       </Box>
     )
   }
@@ -696,7 +697,7 @@ export async function bandSection($: EngineInterface, e: BandIn): Promise<Sectio
         </Box>
         <Button key="details" label="open usage" plain dimColor onPress={() => void $.ui.open({ id: PANE, title: 'Usage' })} />
         <Text> </Text>
-        <Button key="hide" label="hide" plain dimColor onPress={() => void update($, hiddenA, () => true)} />
+        <Button key="hide" label="hide" plain dimColor onPress={() => void update($, bandHiddenA, () => true)} />
       </Box>
     )
   }
